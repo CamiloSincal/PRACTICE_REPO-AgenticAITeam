@@ -11,11 +11,16 @@ def parse_amount(text):
 
 
 def split(total, people):
-    """Return a dict with the cents each person pays (total // number of people)."""
+    """Return a dict with the cents each person pays.
+
+    The shares add up exactly to the total: the leftover cents go, one each,
+    to the first people in the list.
+    """
     if not people:
         raise ValueError("Hace falta al menos una persona")
-    share = total // len(people)
-    return {person: share for person in people}
+    share, remainder = divmod(total, len(people))
+    return {person: share + (1 if i < remainder else 0)
+            for i, person in enumerate(people)}
 
 
 def format_euros(cents):
