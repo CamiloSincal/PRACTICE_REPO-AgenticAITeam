@@ -2,16 +2,26 @@
 
 
 def parse_amount(text):
-    """Convert "12,50", "12.5" or "60" into cents (int)."""
+    """Convert "12,50", "12.5" or "60" into cents (int).
+
+    The total must be a number greater than 0 with at most two decimals.
+    """
     cleaned = text.strip().replace(",", ".")
-    whole, sep, fraction = cleaned.partition(".")
+    negative = cleaned.startswith("-")
+    whole, sep, fraction = cleaned.removeprefix("-").partition(".")
     if (
         not (whole.isascii() and whole.isdigit())
         or (sep and not (fraction.isascii() and fraction.isdigit()))
         or len(fraction) > 2
     ):
-        raise ValueError(f"Importe no válido: {text!r}")
-    return int(whole) * 100 + int(fraction.ljust(2, "0") or "0")
+        raise ValueError(
+            f"Importe no válido: {text!r}: debe ser un número con como mucho "
+            "dos decimales, por ejemplo 12,50.")
+    cents = int(whole) * 100 + int(fraction.ljust(2, "0") or "0")
+    if negative or cents == 0:
+        raise ValueError(
+            f"Importe no válido: {text!r}: el total debe ser mayor que 0.")
+    return cents
 
 
 def parse_person(text):
@@ -46,9 +56,11 @@ def split(total, people, weights=None):
         raise ValueError("Los pesos deben ser mayores que 0")
     seen = set()
     for person in people:
-        if person in seen:
-            raise ValueError(f"Persona repetida: {person!r}")
-        seen.add(person)
+        key = person.strip()
+        if key in seen:
+            raise ValueError(
+                f"Persona repetida: {key!r}: cada nombre debe aparecer una sola vez.")
+        seen.add(key)
     weight_sum = sum(weights)
     shares = [total * w // weight_sum for w in weights]
     remainders = [total * w % weight_sum for w in weights]

@@ -28,6 +28,33 @@ class ParseAmountTests(unittest.TestCase):
             self.assertTrue(str(context.exception).startswith("Importe no válido"),
                             str(context.exception))
 
+    def test_zero_total_is_rejected_with_clear_message(self):
+        for text in ["0", "0,00", "0.0", "00"]:
+            with self.subTest(text=text), self.assertRaises(ValueError) as context:
+                parse_amount(text)
+            message = str(context.exception)
+            self.assertTrue(message.startswith("Importe no válido"), message)
+            self.assertIn("mayor que 0", message)
+
+    def test_negative_total_is_rejected_with_clear_message(self):
+        for text in ["-5", "-0,01", "-0", " -12,50 "]:
+            with self.subTest(text=text), self.assertRaises(ValueError) as context:
+                parse_amount(text)
+            message = str(context.exception)
+            self.assertTrue(message.startswith("Importe no válido"), message)
+            self.assertIn("mayor que 0", message)
+
+    def test_non_number_total_is_rejected_with_clear_message(self):
+        for text in ["abc", "", "doce", "--5", "-abc", "nan", "inf"]:
+            with self.subTest(text=text), self.assertRaises(ValueError) as context:
+                parse_amount(text)
+            message = str(context.exception)
+            self.assertTrue(message.startswith("Importe no válido"), message)
+            self.assertIn("debe ser un número", message)
+
+    def test_smallest_positive_total_is_accepted(self):
+        self.assertEqual(parse_amount("0,01"), 1)
+
 
 class ParsePersonTests(unittest.TestCase):
     def test_name_without_weight_counts_as_one(self):
@@ -152,7 +179,17 @@ class SplitTests(unittest.TestCase):
     def test_repeated_person_is_rejected(self):
         with self.assertRaises(ValueError) as context:
             split(1000, ["Ana", "Ana"])
+        message = str(context.exception)
+        self.assertIn("Persona repetida", message)
+        self.assertIn("Ana", message)
+
+    def test_repeated_person_with_surrounding_spaces_is_rejected(self):
+        with self.assertRaises(ValueError) as context:
+            split(1000, ["Ana", " Ana "])
         self.assertIn("Persona repetida", str(context.exception))
+
+    def test_names_differing_only_in_case_are_different_people(self):
+        self.assertEqual(split(1000, ["Ana", "ana"]), {"Ana": 500, "ana": 500})
 
 
 class FormatEurosTests(unittest.TestCase):

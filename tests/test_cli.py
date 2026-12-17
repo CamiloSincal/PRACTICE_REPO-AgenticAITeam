@@ -85,5 +85,37 @@ class MainTests(unittest.TestCase):
                 self.assertIn("Persona repetida", err)
 
 
+    def test_zero_total_returns_2_with_clear_message(self):
+        for total in ["0", "0,00"]:
+            with self.subTest(total=total):
+                code, out, err = run([total, "Ana", "Luis"])
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+                self.assertIn("Importe no válido", err)
+                self.assertIn("mayor que 0", err)
+
+    def test_negative_total_returns_2_with_clear_message(self):
+        for total in ["-5", "-12,50"]:
+            with self.subTest(total=total):
+                code, out, err = run([total, "Ana", "Luis"])
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+                self.assertIn("mayor que 0", err)
+
+    def test_non_number_total_returns_2_with_clear_message(self):
+        for total in ["abc", "12,345", "1e3"]:
+            with self.subTest(total=total):
+                code, out, err = run([total, "Ana", "Luis"])
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+                self.assertIn("debe ser un número", err)
+
+    def test_repeated_person_message_names_the_person(self):
+        code, out, err = run(["60", "Ana", "Luis", "Ana:3"])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("Persona repetida: 'Ana'", err)
+        self.assertIn("una sola vez", err)
+
 if __name__ == "__main__":
     unittest.main()
